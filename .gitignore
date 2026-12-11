@@ -13,3 +13,7 @@ test/results.xml
 test/gate_level_netlist.v
 *.vvp
 /tt_state_table.hex
+studio/node_modules
+studio/dist
+studio/src-tauri/target
+studio/src-tauri/gen

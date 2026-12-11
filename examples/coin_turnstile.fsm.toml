@@ -1,0 +1,80 @@
+format = "tt-fsm/v1"
+name = "Coin-Operated Access Control"
+description = "Classic two-state turnstile FSM. Inserting a Coin unlocks the gate; Pushing passes through and locks it again, or triggers an Alarm if pushed while Locked."
+target = "tt_um_peterhindes_state_machine"
+initial_state = "Locked"
+
+[registers]
+out_reg = 0
+oe_reg = 15
+
+[pins]
+uio0 = { name = "Coin", dir = "in", description = "Coin inserted pulse" }
+uio1 = { name = "Push", dir = "in", description = "Turnstile arm pushed" }
+uio2 = { name = "Unlocked", dir = "out", description = "Gate unlocked indicator" }
+uio3 = { name = "Locked", dir = "out", description = "Gate locked indicator" }
+uio4 = { name = "Alarm", dir = "out", description = "Forced push while locked" }
+
+[[states]]
+id = "Locked"
+label = "Locked"
+description = "Turnstile arm is locked waiting for a coin."
+condition = "world"
+rd_reg = 0
+outputs = { Locked = 1, Unlocked = 0, Alarm = 0 }
+pos = [220, 240]
+
+[[states]]
+id = "Unlocked"
+label = "Unlocked"
+description = "Coin accepted; turnstile allows one person to push through."
+condition = "world"
+rd_reg = 0
+outputs = { Locked = 0, Unlocked = 1, Alarm = 0 }
+pos = [580, 240]
+
+[[transitions]]
+from = "Locked"
+to = "Unlocked"
+label = "Coin"
+guard = "Coin == 1"
+priority = 1
+curve = { dx = 0, dy = -110 }
+
+[[transitions]]
+from = "Locked"
+to = "Locked"
+label = "Push"
+guard = "Push == 1 && Coin == 0"
+priority = 2
+outputs = { Locked = 1, Unlocked = 0, Alarm = 1 }
+curve = { dx = -125, dy = 0 }
+
+[[transitions]]
+from = "Unlocked"
+to = "Locked"
+label = "Push"
+guard = "Push == 1"
+priority = 1
+curve = { dx = 0, dy = 110 }
+
+[[transitions]]
+from = "Unlocked"
+to = "Unlocked"
+label = "Coin"
+guard = "Coin == 1 && Push == 0"
+priority = 2
+curve = { dx = 125, dy = 0 }
+
+[simulation]
+default_cycles = 16
+
+[[simulation.stimuli]]
+name = "Standard Access Sequence"
+cycles = 16
+signals = { Coin = "0010000110001000", Push = "0100101000100100" }
+
+[[simulation.stimuli]]
+name = "Double Coin & Denied Push"
+cycles = 16
+signals = { Coin = "0011000010010000", Push = "1100101001001010" }

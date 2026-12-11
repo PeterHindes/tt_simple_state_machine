@@ -1,0 +1,86 @@
+format = "tt-fsm/v1"
+name = "Button-Triggered LED Counter"
+description = "4-state edge-detecting counter from the programming guide: increments R0 (world_out) on every rising edge of uio0 (Button)."
+target = "tt_um_peterhindes_state_machine"
+initial_state = "WaitPress"
+
+[registers]
+out_reg = 0
+oe_reg = 15
+
+[pins]
+uio0 = { name = "Button", dir = "in", description = "Active-high push button on uio0" }
+uio1 = { name = "LED0", dir = "out", description = "Counter bit 1" }
+uio2 = { name = "LED1", dir = "out", description = "Counter bit 2" }
+uio3 = { name = "LED2", dir = "out", description = "Counter bit 3" }
+uio4 = { name = "LED3", dir = "out", description = "Counter bit 4" }
+uio5 = { name = "LED4", dir = "out", description = "Counter bit 5" }
+uio6 = { name = "LED5", dir = "out", description = "Counter bit 6" }
+uio7 = { name = "LED6", dir = "out", description = "Counter bit 7" }
+
+[[states]]
+id = "WaitPress"
+label = "Wait Press"
+description = "Waits for Button (uio0) to go high, then increments R0."
+condition = "world_bit"
+rd_reg = 0
+in_bit = 0
+pos = [220, 240]
+
+[[states]]
+id = "WaitRelease"
+label = "Wait Release"
+description = "Debounces while Button remains held high."
+condition = "world_bit"
+rd_reg = 0
+in_bit = 0
+pos = [580, 240]
+
+[[transitions]]
+from = "WaitPress"
+to = "WaitRelease"
+label = "Rising Edge (+1)"
+guard = "Button == 1"
+priority = 1
+curve = { dx = 0, dy = -100 }
+
+[transitions.action]
+wr_en = true
+wr_reg = 0
+wr_src = "adder"
+imm = 2
+adder = "add_imm"
+io_mode = "hold"
+flag_we = false
+
+[[transitions]]
+from = "WaitPress"
+to = "WaitPress"
+label = "Idle"
+guard = "Button == 0"
+priority = 2
+curve = { dx = -125, dy = 0 }
+
+[[transitions]]
+from = "WaitRelease"
+to = "WaitPress"
+label = "Released"
+guard = "Button == 0"
+priority = 1
+curve = { dx = 0, dy = 100 }
+
+[[transitions]]
+from = "WaitRelease"
+to = "WaitRelease"
+label = "Held"
+guard = "Button == 1"
+priority = 2
+curve = { dx = 125, dy = 0 }
+
+[simulation]
+default_cycles = 16
+
+[[simulation.stimuli]]
+name = "Four Button Presses"
+cycles = 16
+signals = { Button = "0110010011101100" }
