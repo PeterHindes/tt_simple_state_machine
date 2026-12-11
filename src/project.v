@@ -22,7 +22,7 @@
 
 module tt_um_peterhindes_state_machine #(
     parameter integer DATA_WIDTH  = 8,
-    parameter integer REG_ADDR_W  = 4,   // 16 registers (R0..R15); set 3 for 8 regs
+    parameter integer REG_ADDR_W  = 3,   // 8 registers (R0..R7) for 1x1 tile; set 4 for 16 regs (1x2)
     parameter integer STATE_WIDTH = 8,
     parameter integer COND_WIDTH  = 8
 ) (
@@ -163,7 +163,7 @@ module tt_um_peterhindes_state_machine #(
     // -------------------------------------------------------------------------
     // Sequential State, Fetch Engine, and R Bank Updates
     // -------------------------------------------------------------------------
-    wire _unused = &{1'b0, ui_in[7:4], rom_word[35]};
+    wire _unused = &{1'b0, ui_in[7:4], rom_word[35], rom_word[29], rom_word[19]};
     integer i;
 
     always @(posedge clk or negedge rst_n) begin

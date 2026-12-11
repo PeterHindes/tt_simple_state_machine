@@ -113,15 +113,15 @@ async def test_reset_and_io_control(dut):
     """Verify reset defaults and R-Bank driven uio_out / uio_oe control."""
     await reset_dut(dut)
 
-    # State 0 -> 1: R13 = 0x04
-    # State 1 -> 2: IO_SET_OUT = R13
+    # State 0 -> 1: R5 = 0x04
+    # State 1 -> 2: IO_SET_OUT = R5
     # State 2 -> 3: IO_SET_OE  = R0
     # State 3 -> 4: R0 = 0x01
     # State 4 -> 5: R0 = 0x02
     # State 5 -> 5: R0 = 0x04
     table = {
-        0: encode_word(next_state=1, imm8=0x04, wr_reg=13, wr_en=1, wr_mux_sel=WR_IMM),
-        1: encode_word(next_state=2, wr_reg=13, io_sel_mode=IO_SET_OUT),
+        0: encode_word(next_state=1, imm8=0x04, wr_reg=5, wr_en=1, wr_mux_sel=WR_IMM),
+        1: encode_word(next_state=2, wr_reg=5, io_sel_mode=IO_SET_OUT),
         2: encode_word(next_state=3, wr_reg=0, io_sel_mode=IO_SET_OE),
         3: encode_word(next_state=4, imm8=0x01, wr_reg=0, wr_en=1, wr_mux_sel=WR_IMM),
         4: encode_word(next_state=5, imm8=0x02, wr_reg=0, wr_en=1, wr_mux_sel=WR_IMM),
@@ -157,84 +157,84 @@ async def test_adder_flags_and_branching(dut):
 
     def lookup(state, cond):
         if state == 0:
-            return encode_word(next_state=1, imm8=0xFF, wr_reg=11, wr_en=1, wr_mux_sel=WR_IMM)
+            return encode_word(next_state=1, imm8=0xFF, wr_reg=5, wr_en=1, wr_mux_sel=WR_IMM)
         if state == 1:
-            return encode_word(next_state=2, wr_reg=11, io_sel_mode=IO_SET_OE)
+            return encode_word(next_state=2, wr_reg=5, io_sel_mode=IO_SET_OE)
         if state == 2:
-            return encode_word(next_state=3, wr_reg=12, io_sel_mode=IO_SET_OUT)
+            return encode_word(next_state=3, wr_reg=6, io_sel_mode=IO_SET_OUT)
         if state == 3:
-            # R12 = 0xA5
-            return encode_word(next_state=4, imm8=0xA5, wr_reg=12, wr_en=1, wr_mux_sel=WR_IMM)
+            # R6 = 0xA5
+            return encode_word(next_state=4, imm8=0xA5, wr_reg=6, wr_en=1, wr_mux_sel=WR_IMM)
         if state == 4:
-            # R13 = 0x01, prepare rd_mux -> R13
+            # R7 = 0x01, prepare rd_mux -> R7
             return encode_word(
-                next_state=5, imm8=0x01, wr_reg=13, wr_en=1, wr_mux_sel=WR_IMM,
-                next_rd_mux_sel=13,
+                next_state=5, imm8=0x01, wr_reg=7, wr_en=1, wr_mux_sel=WR_IMM,
+                next_rd_mux_sel=7,
             )
         if state == 5:
-            # op_b_reg <= R13 (0x01), prepare rd_mux -> R12
+            # op_b_reg <= R7 (0x01), prepare rd_mux -> R6
             return encode_word(
-                next_state=6, adder_mode=LOAD_OP_B, next_rd_mux_sel=12
+                next_state=6, adder_mode=LOAD_OP_B, next_rd_mux_sel=6
             )
         if state == 6:
-            # R12 = R12 + op_b_reg (0xA6), keep rd_mux -> R12
+            # R6 = R6 + op_b_reg (0xA6), keep rd_mux -> R6
             return encode_word(
-                next_state=7, wr_reg=12, wr_en=1, wr_mux_sel=WR_ADDER,
-                adder_mode=ADD_OP_B, next_rd_mux_sel=12,
+                next_state=7, wr_reg=6, wr_en=1, wr_mux_sel=WR_ADDER,
+                adder_mode=ADD_OP_B, next_rd_mux_sel=6,
             )
         if state == 7:
-            # R12 = R12 - op_b_reg (0xA5, flag_c=1), next cond = COND_FLAG_C
+            # R6 = R6 - op_b_reg (0xA5, flag_c=1), next cond = COND_FLAG_C
             return encode_word(
-                next_state=8, wr_reg=12, wr_en=1, wr_mux_sel=WR_ADDER,
+                next_state=8, wr_reg=6, wr_en=1, wr_mux_sel=WR_ADDER,
                 adder_mode=SUB_OP_B, flag_we=1, next_cond_sel=COND_FLAG_C,
             )
         if state == 8:
-            # Branch on flag_c == 1; set R12 = 0x80 and prepare rd_mux -> R12
+            # Branch on flag_c == 1; set R6 = 0x80 and prepare rd_mux -> R6
             nxt = 9 if (cond & 1) else 0xFE
             return encode_word(
-                next_state=nxt, imm8=0x80, wr_reg=12, wr_en=1, wr_mux_sel=WR_IMM,
-                next_rd_mux_sel=12, next_cond_sel=COND_RBANK,
+                next_state=nxt, imm8=0x80, wr_reg=6, wr_en=1, wr_mux_sel=WR_IMM,
+                next_rd_mux_sel=6, next_cond_sel=COND_RBANK,
             )
         if state == 9:
-            # SHL_0 on R12 (0x80 << 1 = 0x00, flag_c = 1)
+            # SHL_0 on R6 (0x80 << 1 = 0x00, flag_c = 1)
             return encode_word(
-                next_state=10, wr_reg=12, wr_en=1, wr_mux_sel=WR_ADDER,
-                adder_mode=SHL_0, flag_we=1, next_rd_mux_sel=12,
+                next_state=10, wr_reg=6, wr_en=1, wr_mux_sel=WR_ADDER,
+                adder_mode=SHL_0, flag_we=1, next_rd_mux_sel=6,
             )
         if state == 10:
-            # SHL_C on R12 (0x00 << 1 | flag_c = 0x01)
+            # SHL_C on R6 (0x00 << 1 | flag_c = 0x01)
             return encode_word(
-                next_state=11, wr_reg=12, wr_en=1, wr_mux_sel=WR_ADDER,
-                adder_mode=SHL_C, next_rd_mux_sel=12,
+                next_state=11, wr_reg=6, wr_en=1, wr_mux_sel=WR_ADDER,
+                adder_mode=SHL_C, next_rd_mux_sel=6,
             )
         if state == 11:
-            # R12 = 0x05
+            # R6 = 0x05
             return encode_word(
-                next_state=12, imm8=0x05, wr_reg=12, wr_en=1, wr_mux_sel=WR_IMM,
-                next_rd_mux_sel=12,
+                next_state=12, imm8=0x05, wr_reg=6, wr_en=1, wr_mux_sel=WR_IMM,
+                next_rd_mux_sel=6,
             )
         if state == 12:
-            # R12 = R12 - 0x02 = 0x03
+            # R6 = R6 - 0x02 = 0x03
             return encode_word(
-                next_state=13, imm8=0x02, wr_reg=12, wr_en=1, wr_mux_sel=WR_ADDER,
-                adder_mode=SUB_IMM, next_rd_mux_sel=12,
+                next_state=13, imm8=0x02, wr_reg=6, wr_en=1, wr_mux_sel=WR_ADDER,
+                adder_mode=SUB_IMM, next_rd_mux_sel=6,
             )
         if state == 13:
-            # R12 = R12 + 0x10 = 0x13, next cond = COND_RBANK(R12)
+            # R6 = R6 + 0x10 = 0x13, next cond = COND_RBANK(R6)
             return encode_word(
-                next_state=14, imm8=0x10, wr_reg=12, wr_en=1, wr_mux_sel=WR_ADDER,
-                adder_mode=ADD_IMM, next_rd_mux_sel=12, next_cond_sel=COND_RBANK,
+                next_state=14, imm8=0x10, wr_reg=6, wr_en=1, wr_mux_sel=WR_ADDER,
+                adder_mode=ADD_IMM, next_rd_mux_sel=6, next_cond_sel=COND_RBANK,
             )
         if state == 14:
-            # Branch on R12 == 0x13, copy R12 -> R14 via WR_RBANK
+            # Branch on R6 == 0x13, copy R6 -> R4 via WR_RBANK
             nxt = 15 if cond == 0x13 else 0xFE
             return encode_word(
-                next_state=nxt, wr_reg=14, wr_en=1, wr_mux_sel=WR_RBANK,
-                next_rd_mux_sel=14,
+                next_state=nxt, wr_reg=4, wr_en=1, wr_mux_sel=WR_RBANK,
+                next_rd_mux_sel=4,
             )
         if state == 15:
-            # Switch uio_out to R14
-            return encode_word(next_state=16, wr_reg=14, io_sel_mode=IO_SET_OUT)
+            # Switch uio_out to R4
+            return encode_word(next_state=16, wr_reg=4, io_sel_mode=IO_SET_OUT)
         return encode_word(next_state=state)
 
     for _ in range(7):

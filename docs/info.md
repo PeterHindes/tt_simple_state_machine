@@ -18,7 +18,7 @@ Every state transition indexes an external 65,536 × 36-bit state transition tab
 - **Phase 8 (`ui_in[3:0]`)**: Receives `rom_word[35:32]` and executes the state transition on the rising clock edge.
 
 The datapath consists of:
-- A 16 × 8-bit register bank (`r_bank[0:15]`)
+- An 8 × 8-bit register bank (`r_bank[0:7]`, configurable to 16 registers via `REG_ADDR_W = 4` on `1x2` tiles)
 - An 8-bit adder/subtractor with carry flag (`flag_c`) and operand B latch (`op_b_reg`)
 - Input mux (`in_mux`), write mux (`wr_mux`), register read mux (`rbank_rd_mux`), and programmable output/direction muxes (`out_mux`, `oe_mux`) driving `uio_out[7:0]` and `uio_oe[7:0]` directly for open-drain protocols such as I2C.
 
